@@ -14,7 +14,9 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.openpdf.text.Cell;
+import org.openpdf.text.Chunk;
 import org.openpdf.text.Element;
 import org.openpdf.text.Paragraph;
 import org.openpdf.text.Phrase;
@@ -73,6 +75,26 @@ public class ExerciseTest {
 
   @Nested
   class ToCell {
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, -134})
+    void shouldRaiseTheWholeExponentUsingOrdinaryDigits(final int exponent) {
+      // Given
+      final var exercise = new Exercise<>(1, 2, exponent, TO_THE_POWER_OF);
+
+      // When
+      final var chunks = exercise.toCell().getChunks();
+
+      // Then
+      then(chunks).hasSize(3);
+      final var base = (Chunk) chunks.getFirst();
+      final var power = (Chunk) chunks.get(1);
+      then(base.getContent()).isEqualTo("1.) 2");
+      then(power.getContent()).isEqualTo(Integer.toString(exponent));
+      then(power.getTextRise()).isGreaterThan(base.getTextRise());
+      then(power.getFont().getCalculatedSize()).isLessThan(base.getFont().getCalculatedSize());
+      then(((Chunk) chunks.getLast()).getContent()).isEqualTo("\n\n\n\n");
+    }
+
     @Test
     void shouldReturnCellWithSingleParagraphContainingConcatenatedElements() {
       // Given

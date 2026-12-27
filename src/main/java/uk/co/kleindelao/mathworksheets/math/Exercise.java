@@ -4,9 +4,13 @@ import static java.util.Objects.requireNonNull;
 import static uk.co.kleindelao.mathworksheets.math.Operator.TO_THE_POWER_OF;
 
 import org.openpdf.text.Cell;
-
+import org.openpdf.text.Chunk;
+import org.openpdf.text.Font;
+import org.openpdf.text.Paragraph;
 
 public record Exercise<L extends Number, R extends Number>(int index, L firstOperand, R secondOperand, Operator operator) {
+  private static final String ANSWER_SPACE = "\n\n\n\n";
+
   public Exercise {
     requireNonNull(operator);
   }
@@ -47,14 +51,29 @@ public record Exercise<L extends Number, R extends Number>(int index, L firstOpe
     };
   }
 
-  @Override
-  public String toString() {
+  private void printOperation() {
     System.out.printf("%s.) %s %s %s%n", index, firstOperand, operator.textualRepresentation,
         secondOperand);
-    return String.format("%d.) %s\n\n\n\n", index, toPureOperationString());
+  }
+
+  @Override
+  public String toString() {
+    printOperation();
+    return String.format("%d.) %s", index, toPureOperationString()) + ANSWER_SPACE;
   }
 
   public Cell toCell() {
-    return new Cell(toString());
+    if (operator != TO_THE_POWER_OF) {
+      return new Cell(toString());
+    }
+
+    printOperation();
+    // The default PDF font lacks some Unicode superscripts. Raise ordinary digits instead.
+    final var paragraph = new Paragraph(String.format("%d.) %s", index, firstOperand));
+    final var font = new Font(Font.UNDEFINED, Font.DEFAULTSIZE * 2f / 3f);
+    final var exponent = new Chunk(Integer.toString(secondOperand.intValue()), font);
+    paragraph.add(exponent.setTextRise(Font.DEFAULTSIZE / 3f));
+    paragraph.add(ANSWER_SPACE);
+    return new Cell(paragraph);
   }
 }
